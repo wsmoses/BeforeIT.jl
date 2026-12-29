@@ -32,8 +32,8 @@ function rfvar3(ydata::Matrix, lags::Union{Int, Int64}, xdata::Matrix)
 
     X = [reshape(X, Tsmpl, nvar * lags) xdata[smpl, :]]
     y = ydata[smpl, :]
-    # Analytical SVD for m x 2 matrices (fast and supports Float128); general m x n uses LAPACK svd
-    if size(X, 2) == 2
+    # A pure Julia implementation for AutoDiff, TODO: work out the full mxn version
+    if size(X)[2] == 2
         vl, di, vr = svd_mx2(X)
     else
         vl, di, vr = _svd(X)
