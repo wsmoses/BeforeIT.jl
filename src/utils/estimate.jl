@@ -5,28 +5,19 @@ function estimate_next_value(data, type = nothing)
     return alpha * data[end] + beta + epsilon
 end
 
-function _estimate_regression(ydata::Matrix)
+function estimate(ydata::Union{Matrix, Vector})
+    vector_input = ydata isa Vector
+    if vector_input
+        ydata = ydata[:, :]
+    end
     var = rfvar3(ydata, 1, ones(size(ydata, 1), 1))
-    return var.By[1], var.Bx[1], cov(var.u)
-end
-
-function _epsilon_1x1(cov_var_u)
-    sigma = sqrt(max(zero(eltype(cov_var_u)), cov_var_u[1, 1]))
-    return sigma > 0 ? rand(Normal(zero(sigma), sigma)) : zero(sigma)
-end
-
-# Vector inputs always have a 1×1 covariance. Keeping this path separate avoids
-# compiling the general matrix square root during Enzyme differentiation.
-function estimate(ydata::Vector)
-    alpha, beta, cov_var_u = _estimate_regression(ydata[:, :])
-    return alpha, beta, _epsilon_1x1(cov_var_u)
-end
-
-function estimate(ydata::Matrix)
-    alpha, beta, cov_var_u = _estimate_regression(ydata)
-    # special case for Autodiff
-    if size(cov_var_u) == (1, 1)
-        epsilon = _epsilon_1x1(cov_var_u)
+    alpha = var.By[1]
+    beta = var.Bx[1]
+    cov_var_u = cov(var.u)
+    # Keep the vector case separate to avoid compiling the general matrix square root.
+    if vector_input || size(cov_var_u) == (1, 1)
+        sigma = sqrt(max(zero(eltype(cov_var_u)), cov_var_u[1, 1]))
+        epsilon = sigma > 0 ? rand(Normal(zero(sigma), sigma)) : zero(sigma)
     else
         epsilon = rand(Normal(0, sqrt(cov_var_u)[1, 1]))
     end
